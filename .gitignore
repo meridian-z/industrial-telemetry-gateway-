@@ -1,0 +1,67 @@
+# ==============================================================================
+# Monorepo Root .gitignore
+# Multi-Protocol Industrial Edge Telemetry Gateway & Host System
+# ==============================================================================
+
+# --- OS & Editors ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+
+# --- PlatformIO (Firmware: ESP32-S3 / STM32F103) ---
+firmware/**/.pio/
+firmware/**/.vscode/
+firmware/**/*.elf
+firmware/**/*.bin
+firmware/**/*.hex
+firmware/**/*.map
+
+# --- Go (Gateway) ---
+gateway/bin/
+gateway/dist/
+gateway/data/
+gateway/*.exe
+gateway/*.out
+gateway/*.test
+gateway/coverage.out
+gateway/**/*.db
+gateway/**/*.db-shm
+gateway/**/*.db-wal
+gateway/configs/gateway.local.yaml
+
+# --- C++ / CMake / Qt6 (Host) ---
+host_qt/build/
+host_qt/out/
+host_qt/cmake-build-*/
+host_qt/**/*.user
+host_qt/**/*.user.*
+host_qt/**/*.autosave
+host_qt/**/*.obj
+host_qt/**/*.o
+host_qt/**/*.pdb
+host_qt/**/*.ilk
+host_qt/**/*.exe
+host_qt/**/*.dll
+host_qt/.clangd
+host_qt/src/**
+!host_qt/src/**/
+!host_qt/src/**/.gitkeep
+host_qt/generated/**
+!host_qt/generated/**/
+!host_qt/generated/**/.gitkeep
+host_qt/resources/**
+!host_qt/resources/**/
+!host_qt/resources/**/.gitkeep
+
+# --- Generated Protobuf / Logs / Temp ---
+*.log
+*.tmp
+tmp/

@@ -1,0 +1,201 @@
+syntax = "proto3";
+
+package telemetry.v1;
+
+option go_package = "industrial-telemetry-gateway/gateway/internal/protocol/telemetryv1;telemetryv1";
+
+// =============================================================================
+// Multi-Protocol Industrial Edge Telemetry System - Northbound Contract (v1)
+// Mirrors docs/protocol.md 1:1 for Go Gateway <-> C++17 Qt6 Host gRPC/Protobuf
+// =============================================================================
+
+enum NodeType {
+  NODE_TYPE_UNSPECIFIED = 0;
+  NODE_TYPE_CAM = 1;           // Node A: ESP32-S3 + GC2640
+  NODE_TYPE_SENSOR_AUDIO = 2;  // Node B: ESP32-S3 + RCWL-1605 + MPU6050 + INMP441 + MAX98357A
+  NODE_TYPE_BUS = 3;           // Node C: STM32F103C8T6 + RS-485 + TJA1050 CAN
+  NODE_TYPE_GATEWAY = 4;       // Go Aggregation Gateway
+}
+
+enum NodeStatus {
+  NODE_STATUS_OFFLINE = 0;
+  NODE_STATUS_ONLINE = 1;
+  NODE_STATUS_DEGRADED = 2;
+  NODE_STATUS_FAULT = 3;
+}
+
+enum AlarmLevel {
+  ALARM_LEVEL_NORMAL = 0;
+  ALARM_LEVEL_INFO = 1;
+  ALARM_LEVEL_WARNING = 2;
+  ALARM_LEVEL_CRITICAL = 3;
+}
+
+enum BusType {
+  BUS_TYPE_UNSPECIFIED = 0;
+  BUS_TYPE_RS485_MODBUS_RTU = 1;
+  BUS_TYPE_CAN_STD_20A = 2;
+  BUS_TYPE_CAN_EXT_20B = 3;
+}
+
+enum BusDirection {
+  BUS_DIRECTION_RX = 0;
+  BUS_DIRECTION_TX = 1;
+}
+
+enum SpeakerState {
+  SPEAKER_STATE_IDLE = 0;
+  SPEAKER_STATE_PLAYING_TONE = 1;
+  SPEAKER_STATE_PLAYING_CLIP = 2;
+  SPEAKER_STATE_MUTED = 3;
+}
+
+enum AudioAction {
+  AUDIO_ACTION_STOP = 0;
+  AUDIO_ACTION_PLAY_ALARM_TONE = 1;
+  AUDIO_ACTION_PLAY_PRESET_CLIP = 2;
+  AUDIO_ACTION_SET_VOLUME = 3;
+  AUDIO_ACTION_MUTE = 4;
+  AUDIO_ACTION_UNMUTE = 5;
+}
+
+enum PixelFormat {
+  PIXEL_FORMAT_UNSPECIFIED = 0;
+  PIXEL_FORMAT_JPEG = 1;
+  PIXEL_FORMAT_RGB565 = 2;
+  PIXEL_FORMAT_GRAYSCALE = 3;
+}
+
+enum AckResultCode {
+  ACK_RESULT_OK = 0;
+  ACK_RESULT_INVALID_PARAM = 1;
+  ACK_RESULT_BUSY = 2;
+  ACK_RESULT_BUS_TIMEOUT = 3;
+  ACK_RESULT_CRC_ERROR = 4;
+  ACK_RESULT_NODE_OFFLINE = 5;
+  ACK_RESULT_INTERNAL_ERR = 255;
+}
+
+// Unified telemetry & control envelope
+message TelemetryEnvelope {
+  uint32 version = 1;
+  uint32 node_id = 2;
+  NodeType node_type = 3;
+  uint32 seq = 4;
+  uint64 timestamp_ms = 5;
+  uint64 gateway_rx_ms = 6;
+  bool replayed = 7;
+
+  oneof payload {
+    NodeHeartbeat heartbeat = 10;
+    ImuAttitude imu_attitude = 11;
+    UltrasonicAlert ultrasonic_alert = 12;
+    IndustrialBusFrame bus_frame = 13;
+    AudioStatus audio_status = 14;
+    CameraFrameMeta camera_meta = 15;
+    CommandAck cmd_ack = 16;
+    AudioControlCommand audio_ctrl_cmd = 20;
+  }
+}
+
+message NodeHeartbeat {
+  NodeStatus status = 1;
+  uint32 uptime_sec = 2;
+  sint32 rssi_dbm = 3;
+  uint32 free_heap_bytes = 4;
+  float cpu_temp_c = 5;
+  uint32 error_flags = 6;
+  string fw_version = 7;
+}
+
+message ImuAttitude {
+  float roll_deg = 1;
+  float pitch_deg = 2;
+  float yaw_deg = 3;
+  float accel_x_g = 4;
+  float accel_y_g = 5;
+  float accel_z_g = 6;
+  float gyro_x_dps = 7;
+  float gyro_y_dps = 8;
+  float gyro_z_dps = 9;
+  float chip_temp_c = 10;
+  uint32 sample_rate_hz = 11;
+  bool calibrated = 12;
+}
+
+message UltrasonicAlert {
+  uint32 sensor_id = 1;
+  float distance_cm = 2;
+  bool valid = 3;
+  AlarmLevel alarm_level = 4;
+  float threshold_warn_cm = 5;
+  float threshold_crit_cm = 6;
+}
+
+message IndustrialBusFrame {
+  BusType bus_type = 1;
+  uint32 bus_channel = 2;
+  BusDirection direction = 3;
+  uint32 addr_or_can_id = 4;     // Modbus slave_addr (0..247) or CAN ID (11/29-bit)
+  uint32 func_code_or_dlc = 5;   // Modbus function code or CAN DLC (0..8)
+  bool crc_ok = 6;               // Modbus-RTU CRC check result
+  bool is_extended = 7;          // CAN 29-bit extended flag
+  bool is_rtr = 8;               // CAN Remote Transmission Request flag
+  uint32 raw_crc16 = 9;          // Original Modbus-RTU CRC16
+  bytes raw_payload = 10;        // Raw PDU data (Modbus) or CAN data bytes (0..8)
+  uint32 bus_timestamp_us = 11;  // STM32 hardware timer microsecond timestamp
+}
+
+message AudioStatus {
+  float mic_db_spl = 1;
+  float mic_dbfs = 2;
+  float rms_level = 3;
+  float peak_level = 4;
+  uint32 sample_rate_hz = 5;
+  bool vad_active = 6;
+  bool noise_alarm = 7;
+  SpeakerState speaker_state = 8;
+  uint32 volume_pct = 9;
+  uint32 active_clip_id = 10;
+}
+
+message AudioControlCommand {
+  AudioAction action = 1;
+  uint32 clip_id = 2;
+  uint32 tone_freq_hz = 3;
+  uint32 duration_ms = 4;
+  uint32 volume_pct = 5;   // 0..100; 255 = keep unchanged
+  bool high_interrupt = 6;
+}
+
+message CameraFrameMeta {
+  uint32 stream_id = 1;
+  uint32 frame_id = 2;
+  uint32 width = 3;
+  uint32 height = 4;
+  PixelFormat pixel_format = 5;
+  float fps = 6;
+  uint32 target_fps = 7;
+  uint32 frame_size_bytes = 8;
+  uint32 jpeg_quality = 9;
+  uint64 capture_timestamp_ms = 10;
+}
+
+message CommandAck {
+  uint32 ack_seq = 1;
+  uint32 ack_msg_type = 2;
+  AckResultCode result_code = 3;
+  uint32 exec_latency_ms = 4;
+  string detail = 5;
+}
+
+message SubscribeRequest {
+  repeated uint32 node_ids = 1;  // Empty = subscribe to all nodes
+  bool include_replayed = 2;
+}
+
+// Northbound service exposed by Go Gateway to Qt6 Host
+service TelemetryGatewayService {
+  rpc SubscribeTelemetry(SubscribeRequest) returns (stream TelemetryEnvelope);
+  rpc SendCommand(TelemetryEnvelope) returns (CommandAck);
+}
