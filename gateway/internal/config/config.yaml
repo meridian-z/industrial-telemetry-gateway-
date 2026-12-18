@@ -1,0 +1,12 @@
+server:
+  host: "127.0.0.1"
+  port: 9000
+
+serial:
+  port: "COM9"
+  baud: 115200
+
+sqlite:
+  path: "./data/telemetry.db"
+  wal_mode: true
+  busy_timeout_ms: 5000
