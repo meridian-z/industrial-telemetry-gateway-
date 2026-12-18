@@ -51,15 +51,6 @@ host_qt/**/*.ilk
 host_qt/**/*.exe
 host_qt/**/*.dll
 host_qt/.clangd
-host_qt/src/**
-!host_qt/src/**/
-!host_qt/src/**/.gitkeep
-host_qt/generated/**
-!host_qt/generated/**/
-!host_qt/generated/**/.gitkeep
-host_qt/resources/**
-!host_qt/resources/**/
-!host_qt/resources/**/.gitkeep
 
 # --- Generated Protobuf / Logs / Temp ---
 *.log
