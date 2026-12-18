@@ -227,7 +227,7 @@ void AttitudeMonitorCard::updateAttitude(
   accelLabel_->setText(QStringLiteral("ACC: %1, %2, %3 g")
                            .arg(attitude.accelXG, 5, 'f', 2)
                            .arg(attitude.accelYG, 5, 'f', 2)
-                           .ar g(attitude.accelZG, 5, 'f', 2));
+                           .arg(attitude.accelZG, 5, 'f', 2));
   gyroLabel_->setText(QStringLiteral("GYR: %1, %2, %3 °/s")
                           .arg(attitude.gyroXDps, 5, 'f', 1)
                           .arg(attitude.gyroYDps, 5, 'f', 1)
