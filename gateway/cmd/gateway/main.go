@@ -5,6 +5,7 @@ import (
 	"flag"
 	"industrial-telemetry-gateway/gateway/internal/core/bus"
 	"industrial-telemetry-gateway/gateway/internal/northbound/tcp"
+	"industrial-telemetry-gateway/gateway/internal/southbound"
 	"industrial-telemetry-gateway/gateway/internal/southbound/sim"
 	"log"
 	"os"
@@ -20,11 +21,12 @@ func main() {
 	defer stop()
 	var wg sync.WaitGroup
 	eventBus := bus.NewBus()
-	simulator := sim.NewSimulator(eventBus)
+	var adapter southbound.Adapter
+	adapter = sim.NewSimulator(eventBus)
 	wg.Go(func() {
-		simulator.Run(ctx)
+		adapter.Run(ctx)
 	})
-	server := tcp.NewServer(*addr, eventBus, simulator.HandleCommand)
+	server := tcp.NewServer(*addr, eventBus, adapter.HandleCommand)
 	log.Printf("gateway starting on %s (press Ctrl+C to stop)", *addr)
 	if err := server.Start(ctx); err != nil {
 		log.Printf("gateway tcp server error: %v", err)

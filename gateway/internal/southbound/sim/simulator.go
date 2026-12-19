@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"industrial-telemetry-gateway/gateway/internal/core/bus"
 	"industrial-telemetry-gateway/gateway/internal/model"
+	"industrial-telemetry-gateway/gateway/internal/southbound"
 	"log"
 	"math"
 	"math/rand/v2"
@@ -14,6 +15,8 @@ import (
 	"sync/atomic"
 	"time"
 )
+
+var _ southbound.Adapter = (*Simulator)(nil)
 
 // Simulator 模拟南向三个嵌入式节点（视觉 / 传感音频 / 工业总线），
 // 用于在真机接入前打通「南向 -> EventBus -> 北向 TCP -> Qt 上位机」的双向闭环。
@@ -75,11 +78,11 @@ func (s *Simulator) Run(ctx context.Context) {
 	}
 
 	jobs := []job{
-		{"heartbeat", time.NewTicker(2 * time.Second)},        // 0.5 Hz 节点心跳
-		{"imu", time.NewTicker(40 * time.Millisecond)},        // 25 Hz 六轴姿态
+		{"heartbeat", time.NewTicker(2 * time.Second)},         // 0.5 Hz 节点心跳
+		{"imu", time.NewTicker(40 * time.Millisecond)},         // 25 Hz 六轴姿态
 		{"ultrasonic", time.NewTicker(200 * time.Millisecond)}, // 5 Hz 超声波测距
-		{"bus", time.NewTicker(250 * time.Millisecond)},       // 4 Hz 工业总线帧
-		{"audio", time.NewTicker(100 * time.Millisecond)},     // 10 Hz 音频与喇叭状态
+		{"bus", time.NewTicker(250 * time.Millisecond)},        // 4 Hz 工业总线帧
+		{"audio", time.NewTicker(100 * time.Millisecond)},      // 10 Hz 音频与喇叭状态
 	}
 	defer func() {
 		for _, j := range jobs {
